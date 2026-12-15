@@ -1,0 +1,191 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b0b0e">
+<title>Mini Flipper Remote</title>
+<style>
+  :root { --bg:#0b0b0e; --card:#141419; --btn:#1c1c23; --btn2:#22222b; --line:#2a2a33; --txt:#e8e8ee; --dim:#8a8a96; --acc:#6ea8ff; --red:#ff5b60; --green:#5bd98a; }
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  body { margin:0; background: radial-gradient(1200px 700px at 50% -10%, #17171d 0%, var(--bg) 55%); color:var(--txt); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height:100vh; display:flex; justify-content:center; }
+  .app { width:100%; max-width:430px; padding:14px 14px 30px; }
+  h1 { font-size:15px; font-weight:600; letter-spacing:.4px; color:var(--dim); text-transform:uppercase; margin:2px 0 12px; display:flex; align-items:center; gap:8px; }
+  h1 .dot { width:8px; height:8px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); }
+  .tabs { display:flex; gap:8px; margin-bottom:12px; }
+  .tab { flex:1; text-align:center; padding:10px 6px; border-radius:12px; background:var(--card); color:var(--dim); font-size:13px; border:1px solid transparent; cursor:pointer; }
+  .tab.active { background:#1d1d26; color:var(--txt); border-color:#34343f; }
+  .search { width:100%; padding:12px 14px; border-radius:12px; background:var(--card); border:1px solid var(--line); color:var(--txt); font-size:15px; margin-bottom:8px; outline:none; }
+  .search:focus { border-color:#3f3f4c; }
+  select { width:100%; padding:12px 14px; border-radius:12px; background:var(--card); border:1px solid var(--line); color:var(--txt); font-size:15px; margin-bottom:14px; outline:none; appearance:none; }
+  .remote { background: linear-gradient(180deg, #16161c 0%, #101014 100%); border:1px solid #23232c; border-radius:26px; padding:18px 16px 16px; box-shadow: 0 18px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.04); }
+  .toprow { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+  .power { width:58px; height:58px; border-radius:50%; background: radial-gradient(circle at 35% 30%, #45141a, #2a0d10 70%); color:var(--red); border:1px solid #59161c; display:flex; align-items:center; justify-content:center; font-size:24px; box-shadow: 0 0 22px rgba(255,60,70,.18); cursor:pointer; transition: transform .08s; }
+  .power:active { transform: scale(.93); }
+  .power.off { opacity:.28; box-shadow:none; }
+  .mute { width:46px; height:46px; border-radius:50%; background:var(--btn); border:1px solid var(--line); color:var(--txt); display:flex; align-items:center; justify-content:center; font-size:18px; cursor:pointer; }
+  .mute.off { opacity:.28; }
+  .dpad { display:grid; grid-template-columns:repeat(3, 62px); grid-template-rows:repeat(3, 62px); gap:10px; justify-content:center; margin: 4px 0 16px; }
+  .d { border-radius:50%; background: radial-gradient(circle at 35% 30%, #23232c, #16161c 75%); border:1px solid #2b2b35; color:var(--txt); display:flex; align-items:center; justify-content:center; font-size:19px; cursor:pointer; box-shadow: 0 4px 14px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.05); transition: transform .08s; }
+  .d:active { transform: scale(.92); background:#2a2a34; }
+  .d.ok { font-size:15px; font-weight:700; color:var(--acc); border-color:#2f3d59; background: radial-gradient(circle at 35% 30%, #1d2739, #131927 75%); }
+  .d.off { opacity:.22; pointer-events:none; }
+  .rockers { display:flex; gap:14px; justify-content:center; margin-bottom:16px; }
+  .rocker { border-radius:18px; overflow:hidden; background:var(--btn); border:1px solid var(--line); display:flex; flex-direction:column; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  .rocker .r { padding:13px 30px; text-align:center; font-size:17px; cursor:pointer; transition: background .08s; }
+  .rocker .r:active { background:#2c2c37; }
+  .rocker .r:first-child { border-bottom:1px solid var(--line); }
+  .rocker .r.off { opacity:.22; pointer-events:none; }
+  .rlabel { text-align:center; font-size:10px; letter-spacing:2px; color:var(--dim); margin-bottom:5px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .g { background:var(--btn); border:1px solid #26262e; border-radius:12px; padding:12px 6px; text-align:center; font-size:13px; color:#cfcfda; cursor:pointer; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; transition: background .08s, transform .08s; }
+  .g:active { background:#2b2b36; transform: scale(.96); }
+  .g.num { font-size:16px; font-weight:600; }
+  .status { min-height:20px; margin-top:12px; font-size:13px; color:var(--green); text-align:center; transition: color .2s; }
+  .status.err { color:#ff8a8d; }
+  .empty { color:var(--dim); text-align:center; padding:18px; font-size:14px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1><span class="dot"></span> Mini Flipper Remote</h1>
+  <div class="tabs" id="tabs"></div>
+  <input class="search" id="search" placeholder="Search brand...">
+  <select id="brand"></select>
+
+  <div class="remote">
+    <div class="toprow">
+      <div class="power" id="power">&#9211;</div>
+      <div class="mute" id="mute">&#128263;</div>
+    </div>
+    <div class="dpad">
+      <div></div><div class="d" data-al="up">&#9650;</div><div></div>
+      <div class="d" data-al="left">&#9664;</div><div class="d ok" data-al="ok">OK</div><div class="d" data-al="right">&#9654;</div>
+      <div></div><div class="d" data-al="down">&#9660;</div><div></div>
+    </div>
+    <div class="rockers">
+      <div><div class="rlabel">VOL</div><div class="rocker"><div class="r" data-al="volup">+</div><div class="r" data-al="voldown">&minus;</div></div></div>
+      <div><div class="rlabel">CH</div><div class="rocker"><div class="r" data-al="chup">+</div><div class="r" data-al="chdown">&minus;</div></div></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+<script>
+const DB = __DB__;
+const ALIASES = {
+  power:  ["Power","POWER","Power toggle","Power on/off"],
+  up:     ["Up","UP"],
+  down:   ["Down","DOWN"],
+  left:   ["Left","LEFT"],
+  right:  ["Right","RIGHT"],
+  ok:     ["OK","Ok","Enter","ENTER","Select"],
+  volup:  ["Vol+","Volume Up","Vol Up","VOL+"],
+  voldown:["Vol-","Volume Down","Vol Down","VOL-"],
+  chup:   ["Ch+","Channel Up","CH+","Ch Up"],
+  chdown: ["Ch-","Channel Down","CH-","Ch Down"],
+  mute:   ["Mute","MUTE"]
+};
+const $ = id => document.getElementById(id);
+let curType = Object.keys(DB)[0];
+let curBrand = null;
+let buttons = [];
+const usedNames = new Set();
+
+function find(aliases) {
+  for (const a of aliases) {
+    const hit = buttons.find(b => b.n.toLowerCase() === a.toLowerCase());
+    if (hit) return hit;
+  }
+  return null;
+}
+
+function send(code) {
+  if (!code) return;
+  const url = "http://192.168.4.1/code?p=" + code.p + "&a=" + code.a + "&c=" + code.c;
+  $("status").className = "status";
+  $("status").textContent = "sending...";
+  const t = setTimeout(() => {
+    $("status").className = "status err";
+    $("status").textContent = "ESP32 not answering - connect phone to Wi-Fi 'MiniFlipper'";
+  }, 2500);
+  fetch(url).then(r => r.text()).then(() => {
+    clearTimeout(t);
+    $("status").className = "status";
+    $("status").textContent = "sent \u2713";
+    setTimeout(() => { if ($("status").textContent === "sent \u2713") $("status").textContent = ""; }, 900);
+  }).catch(() => {
+    clearTimeout(t);
+    $("status").className = "status err";
+    $("status").textContent = "ESP32 not answering - connect phone to Wi-Fi 'MiniFlipper'";
+  });
+}
+
+function renderTabs() {
+  $("tabs").innerHTML = "";
+  Object.keys(DB).forEach(t => {
+    const d = document.createElement("div");
+    d.className = "tab" + (t === curType ? " active" : "");
+    d.textContent = t;
+    d.onclick = () => { curType = t; renderTabs(); fillBrands(); selectFirst(); };
+    $("tabs").appendChild(d);
+  });
+}
+
+function fillBrands() {
+  const q = $("search").value.toLowerCase();
+  const sel = $("brand");
+  sel.innerHTML = "";
+  Object.keys(DB[curType]).sort().filter(b => b.toLowerCase().includes(q)).forEach(b => {
+    const o = document.createElement("option");
+    o.value = b; o.textContent = b;
+    sel.appendChild(o);
+  });
+}
+
+function selectFirst() {
+  const sel = $("brand");
+  if (sel.options.length) { sel.selectedIndex = 0; curBrand = sel.value; } else curBrand = null;
+  renderRemote();
+}
+
+function paint(el, code) {
+  if (code) el.classList.remove("off");
+  else el.classList.add("off");
+}
+
+function renderRemote() {
+  buttons = curBrand ? DB[curType][curBrand] : [];
+  usedNames.clear();
+  document.querySelectorAll("[data-al]").forEach(el => {
+    const code = find(ALIASES[el.dataset.al] || []);
+    paint(el, code);
+    if (code) usedNames.add(code.n.toLowerCase());
+    el.onclick = () => send(code);
+  });
+  const pw = find(ALIASES.power);
+  paint($("power"), pw);
+  $("power").onclick = () => send(pw);
+
+  const g = $("grid");
+  g.innerHTML = "";
+  const rest = buttons.filter(b => !usedNames.has(b.n.toLowerCase()));
+  if (!rest.length) { g.innerHTML = "<div class='empty' style='grid-column:1/-1'>No more buttons for this brand</div>"; }
+  rest.forEach(b => {
+    const d = document.createElement("div");
+    d.className = "g" + (/^[0-9]$/.test(b.n) ? " num" : "");
+    d.textContent = b.n;
+    d.onclick = () => send(b);
+    g.appendChild(d);
+  });
+}
+
+$("search").addEventListener("input", () => { fillBrands(); selectFirst(); });
+$("brand").addEventListener("change", e => { curBrand = e.target.value; renderRemote(); });
+
+renderTabs();
+fillBrands();
+selectFirst();
+</script>
+</body>
+</html>
